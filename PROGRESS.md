@@ -38,3 +38,12 @@
 - ETH: 2,184 of 2,184 hours. BTC: 2,180 hours, 4 hours had no OKX activity and are filled with zero.
 - Both series stored in SQLite with `load_flows.py`.
 - Limitations: direct ETH transactions only (no internal contract transfers); OKX list covers main wallets only, so flows are partial.
+
+
+## 25 Dec 2026: whale transfer signal built
+
+- Whale thresholds fixed before any price analysis: 1,000 ETH and 100 BTC per transfer.
+- ETH (`eth_whale_transfers_hourly`, 7.66 GB scan): 2,074 hours with whale transfers, 110 with none (filled with zero).
+- BTC (`btc_whale_transfers_hourly`, 15.35 GB scan): change outputs back to the sender are excluded. 2,105 hours with whale transfers, 79 with none (filled with zero).
+- Both series stored in SQLite with `load_whales.py`.
+- Limitation: BTC change sent to a new address is still counted, so BTC whale volume is an upper bound.
