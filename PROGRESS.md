@@ -20,3 +20,12 @@
 
 - Build the exchange address list (BTC and ETH) and commit it before any price analysis.
 - Build the exchange flow signal from BigQuery.
+
+
+## 25 Dec 2026: exchange address list fixed
+
+- Arkham access not confirmed, so the exchange-published address fallback is used.
+- Source: OKX Proof of Reserves, 11 Aug 2026 report (the last one before the sample starts on 1 Sep 2026), so all addresses were public before the data period.
+- 4,974 Bitcoin and 24,378 Ethereum addresses extracted into `exchange_addresses.csv` with `build_address_list.py`.
+- Committed before any price analysis.
+- Limitations: OKX no longer publishes address signatures, so ownership cannot be independently verified. The list covers main reserve wallets only, so flows are partial.
