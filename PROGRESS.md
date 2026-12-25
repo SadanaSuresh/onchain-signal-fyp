@@ -29,3 +29,5 @@
 - 4,974 Bitcoin and 24,378 Ethereum addresses extracted into `exchange_addresses.csv` with `build_address_list.py`.
 - Committed before any price analysis.
 - Limitations: OKX no longer publishes address signatures, so ownership cannot be independently verified. The list covers main reserve wallets only, so flows are partial.
+
+- Binance and Bybit were checked on 25 Dec 2026, but neither offered a public wallet address list from before 1 Sep 2026 without logging in, so the exchange flow signal uses OKX addresses only. This makes the flows partial, as the supervisor noted.
