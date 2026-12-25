@@ -29,5 +29,12 @@
 - 4,974 Bitcoin and 24,378 Ethereum addresses extracted into `exchange_addresses.csv` with `build_address_list.py`.
 - Committed before any price analysis.
 - Limitations: OKX no longer publishes address signatures, so ownership cannot be independently verified. The list covers main reserve wallets only, so flows are partial.
-
 - Binance and Bybit were checked on 25 Dec 2026, but neither offered a public wallet address list from before 1 Sep 2026 without logging in, so the exchange flow signal uses OKX addresses only. This makes the flows partial, as the supervisor noted.
+
+## 25 Dec 2026: exchange flow signal built
+
+- OKX address list uploaded to BigQuery (dataset `fyp`, table `exchange_addresses`).
+- Hourly inflow, outflow and netflow built for ETH (`eth_okx_exchange_flow_hourly`, 21.69 GB scan) and BTC (`btc_okx_exchange_flow_hourly`, 15.35 GB scan). OKX-to-OKX moves excluded.
+- ETH: 2,184 of 2,184 hours. BTC: 2,180 hours, 4 hours had no OKX activity and are filled with zero.
+- Both series stored in SQLite with `load_flows.py`.
+- Limitations: direct ETH transactions only (no internal contract transfers); OKX list covers main wallets only, so flows are partial.
