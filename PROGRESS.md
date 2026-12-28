@@ -47,3 +47,14 @@
 - BTC (`btc_whale_transfers_hourly`, 15.35 GB scan): change outputs back to the sender are excluded. 2,105 hours with whale transfers, 79 with none (filled with zero).
 - Both series stored in SQLite with `load_whales.py`.
 - Limitation: BTC change sent to a new address is still counted, so BTC whale volume is an upper bound.
+
+
+## 28 Dec 2026: all signals built, live sources tested, Objective 3 done
+
+- Stablecoin flows: one market-wide series (USDT and USDC on Ethereum), with total volume and OKX inflow, outflow and netflow. Main signal = OKX netflow. Query `stablecoin_okx_flow_hourly` (53.65 GB), 2,184 of 2,184 hours.
+- DEX liquidity: built from Uniswap v3 pool events in BigQuery instead of The Graph, so all signals use one source. ETH = WETH/USDC 0.05% pool, BTC = WBTC/WETH 0.3% pool. Main signal = net liquidity (added minus removed). Tested on one day first, then the full window (`dex_liquidity_hourly`, 212.11 GB). BTC pool is thin (most hours zero).
+- All four signals are now built for both coins, giving seven series.
+- Live sources: Mempool.space (BTC) go, 1.9 minutes behind; Alchemy (ETH) go, 2.1 seconds behind. API key read from an environment variable, not stored in code.
+- Hourly targets built from 5-minute prices: log return, realised volatility and log volume, with all 2,184 hours complete.
+- Objective 3 (window 168 hours, z-score above 2, one-sided Mann-Whitney U, Holm across 2): BTC confirmed (Holm p = 0.022), ETH confirmed (Holm p = 0.0049). Next-hour absolute returns are larger after whale spikes. This is an in-sample association, not a forecast.
+- BigQuery use in December: about 331 GB of the 1 TB free quota.
