@@ -60,3 +60,58 @@ pts = alt.Chart(df[df["flag"]]).mark_point(color="#d62728", filled=True, size=40
              alt.Tooltip("z:Q", format=".1f", title="z-score")])
 st.altair_chart((line + pts).interactive(), width="stretch")
 st.caption("Triangles mark hours where whale volume was more than 2 standard deviations above its past 7-day average.")
+
+# ---------------- Results ----------------
+@st.cache_data
+def results(table):
+    con = sqlite3.connect(DB)
+    d = pd.read_sql(f"SELECT * FROM {table}", con)
+    con.close()
+    return d
+
+
+st.header("Test results")
+st.caption("Every rule was fixed before testing. Holm correction controls for running many tests. "
+           "Results hold for this 3-month sample only.")
+t3, t4, t5 = st.tabs(["Anomaly flags (Obj 3)", "Forecast value (Obj 4)", "Lead time (Obj 5)"])
+
+with t3:
+    st.write("Are hours after unusual whale activity followed by bigger price moves? "
+             "One-sided Mann-Whitney U, Holm over 2 tests.")
+    st.dataframe(results("objective3_anomaly_results"), hide_index=True)
+    st.info("In-sample association only. Objective 4 checks whether it helps forecast out-of-sample.")
+
+with t4:
+    st.write("Does adding a signal to a market-only model lower out-of-sample forecast error? "
+             "Clark and West test, Holm over 16. Positive RMSE change means the signal made forecasts worse.")
+    r4 = results("objective4_results")
+    r4 = r4[r4["coin"] == coin][["target", "signal", "rmse_change_pct", "clark_west_p", "clark_west_p_holm", "result"]]
+    st.dataframe(r4.rename(columns={"rmse_change_pct": "RMSE change %", "clark_west_p": "CW p",
+                                    "clark_west_p_holm": "CW p (Holm)"}).round(4), hide_index=True)
+
+with t5:
+    st.write("Does a signal move before later returns or volatility? Correlation in the 9 test weeks, "
+             "Newey-West errors, Holm over 64. Must keep the same sign as in training.")
+    r5 = results("objective5_leadlag_results")
+    r5 = r5[r5["coin"] == coin].copy()
+    r5["passes"] = r5["passes"].astype(bool)
+    target = st.radio("Target", ["realised_vol", "log_return"], horizontal=True,
+                      format_func=lambda v: "Volatility" if v == "realised_vol" else "Returns")
+    r5 = r5[r5["target"] == target]
+    heat = alt.Chart(r5).mark_rect().encode(
+        x=alt.X("window:N", sort=["30min", "1h", "4h", "24h"], title="Window ahead"),
+        y=alt.Y("signal:N", title=None),
+        color=alt.Color("corr_test:Q", scale=alt.Scale(scheme="redblue", domain=[-0.3, 0.3], reverse=True),
+                        title="Correlation"),
+        tooltip=["signal", "window", alt.Tooltip("corr_test:Q", format=".3f"),
+                 alt.Tooltip("p_holm:Q", format=".4f", title="Holm p"), "passes"])
+    text = alt.Chart(r5).mark_text().encode(
+        x=alt.X("window:N", sort=["30min", "1h", "4h", "24h"]), y="signal:N",
+        text=alt.condition("datum.passes", alt.value("PASS"), alt.value("")))
+    st.altair_chart(heat + text, width="stretch")
+    leads = r5[r5["passes"]].sort_values("window_hours").groupby("signal").first()
+    if len(leads):
+        for s, row in leads.iterrows():
+            st.success(f"{s}: lead time {row['window']}")
+    else:
+        st.write("No lead claimed for this target.")
