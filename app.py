@@ -115,3 +115,37 @@ with t5:
             st.success(f"{s}: lead time {row['window']}")
     else:
         st.write("No lead claimed for this target.")
+
+# ---------------- Signals ----------------
+st.header("On-chain signals")
+unit = coin.upper()
+SIGNALS = {
+    "Exchange netflow": (f"{coin}_exchange_flow", f"netflow_{coin}", unit,
+                         "Coins into OKX minus coins out, per hour. Positive = more sent to the exchange. "
+                         "OKX published addresses only (11 Aug 2026 list), so flows are partial."),
+    "Whale transfers": (f"{coin}_whale_transfers", f"whale_{coin}", unit,
+                        "Total size of large transfers per hour (1,000+ ETH or 100+ BTC)."),
+    "Stablecoin netflow": ("stablecoin_flow", "stable_netflow_usd", "USD",
+                           "USDT and USDC into OKX minus out, per hour. One market-wide series, same for BTC and ETH."),
+    "DEX net liquidity": (f"{coin}_dex_liquidity", "net_liquidity", "WETH" if coin == "eth" else "WBTC",
+                          "Liquidity added minus removed in one Uniswap v3 pool per hour "
+                          "(ETH: WETH/USDC 0.05%, BTC: WBTC/WETH 0.3%)."),
+}
+choice = st.selectbox("Signal", list(SIGNALS))
+table, col, sig_unit, note = SIGNALS[choice]
+sig = load(table, col)
+sdf = pd.DataFrame({"hour": sig.index, "value": sig.values})
+
+s1, s2, s3 = st.columns(3)
+s1.metric("Median per hour", f"{sdf['value'].median():,.1f} {sig_unit}")
+s2.metric("Largest hour", f"{sdf['value'].max():,.0f} {sig_unit}")
+s3.metric("Hours with zero", f"{(sdf['value'] == 0).mean():.0%}")
+
+sig_chart = alt.Chart(sdf).mark_line(strokeWidth=1).encode(
+    x=alt.X("hour:T", title="Hour (UTC)"), y=alt.Y("value:Q", title=f"{choice} ({sig_unit})"),
+    tooltip=[alt.Tooltip("hour:T", format="%d %b %H:%M"), alt.Tooltip("value:Q", format=",.1f")])
+zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(strokeDash=[4, 4], color="gray").encode(y="y:Q")
+st.altair_chart((sig_chart + zero).interactive(), width="stretch")
+st.caption(note)
+if (sdf["value"] == 0).mean() > 0.75:
+    st.warning("Most hours are zero, so tests on this signal are reported as uninformative.")
