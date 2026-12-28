@@ -3,6 +3,9 @@ import numpy as np
 import pandas as pd
 import altair as alt
 import streamlit as st
+import os
+import requests
+from datetime import datetime, timezone
 
 st.set_page_config(page_title="On-Chain Signal Dashboard", layout="wide")
 DB = "fyp.db"
@@ -149,3 +152,42 @@ st.altair_chart((sig_chart + zero).interactive(), width="stretch")
 st.caption(note)
 if (sdf["value"] == 0).mean() > 0.75:
     st.warning("Most hours are zero, so tests on this signal are reported as uninformative.")
+
+# ---------------- Live feed ----------------
+st.sidebar.divider()
+st.sidebar.subheader("Live feed")
+
+
+@st.cache_data(ttl=30)
+def latest_btc():
+    blocks = requests.get("https://mempool.space/api/blocks", timeout=10).json()
+    return blocks[0]["height"], blocks[0]["timestamp"]
+
+
+@st.cache_data(ttl=30)
+def latest_eth(key):
+    url = f"https://eth-mainnet.g.alchemy.com/v2/{key}"
+    body = {"jsonrpc": "2.0", "id": 1, "method": "eth_getBlockByNumber", "params": ["latest", False]}
+    block = requests.post(url, json=body, timeout=10).json()["result"]
+    return int(block["number"], 16), int(block["timestamp"], 16)
+
+
+def show_block(label, fetch):
+    try:
+        height, ts = fetch()
+        behind = datetime.now(timezone.utc).timestamp() - ts
+        st.sidebar.metric(f"{label} latest block", f"{height:,}", f"{behind / 60:.1f} min ago", delta_color="off")
+    except Exception as e:
+        st.sidebar.error(f"{label} feed unavailable ({type(e).__name__})")
+
+
+show_block("BTC", latest_btc)
+key = os.environ.get("ALCHEMY_KEY")
+if key:
+    show_block("ETH", lambda: latest_eth(key))
+else:
+    st.sidebar.warning("ETH feed off: set ALCHEMY_KEY before starting.")
+if st.sidebar.button("Refresh"):
+    st.cache_data.clear()
+    st.rerun()
+st.sidebar.caption("Sources: Mempool.space (BTC), Alchemy (ETH). Updates at most every 30 seconds.")
