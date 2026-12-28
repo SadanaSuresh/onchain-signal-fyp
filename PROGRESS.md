@@ -58,3 +58,10 @@
 - Hourly targets built from 5-minute prices: log return, realised volatility and log volume, with all 2,184 hours complete.
 - Objective 3 (window 168 hours, z-score above 2, one-sided Mann-Whitney U, Holm across 2): BTC confirmed (Holm p = 0.022), ETH confirmed (Holm p = 0.0049). Next-hour absolute returns are larger after whale spikes. This is an in-sample association, not a forecast.
 - BigQuery use in December: about 331 GB of the 1 TB free quota.
+
+
+- 28 Dec 2026: Clark and West is the pass mark for Objective 4 (nested models), with Holm across the 16 Clark-West p-values. RMSE difference still reported; Diebold-Mariano shown alongside only, not as a pass mark. Same for Objective 6 (Holm group of 4).
+- 28 Dec 2026: DEX liquidity from Uniswap pool events in BigQuery approved, as the substitution for The Graph. The series stays net liquidity, using only events whose block time is already known.
+- 28 Dec 2026: the WBTC/WETH pool is kept and not swapped after seeing the data. All 16 Objective 4 tests are kept. The BTC DEX result is reported as uninformative if the series barely moves.
+
+- Objective 4 (objective4_test.py): 16 tests, expanding walk-forward (train weeks 1-4, test weeks 5-13), Clark and West as the pass mark with Holm across 16. Result: 0 of 16 confirmed. Signal models had higher RMSE than the baseline in all 16 (about +0.6% to +2.5%). Closest: ETH realised vol with whale volume (raw p 0.014, Holm 0.22). BTC DEX tests uninformative (series mostly zero). Diebold-Mariano and absolute-error checks agree (all p above 0.93). Negative result.
